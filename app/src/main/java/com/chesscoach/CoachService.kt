@@ -2,6 +2,7 @@ package com.chesscoach
 
 import android.app.*
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
@@ -44,7 +45,12 @@ class CoachService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, f: Int, startId: Int): Int {
-        startForeground(1, buildNotif())
+        val notification = buildNotif()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(1, notification)
+        }
 
         rect = ConfigManager.loadRect(this)
         if (rect == null) {
@@ -66,6 +72,17 @@ class CoachService : Service() {
         val dm = resources.displayMetrics
         val mpm = getSystemService(MediaProjectionManager::class.java)
         projection = mpm.getMediaProjection(code, data)
+        if (projection == null) {
+            Log.e("Coach", "MediaProjection null")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        projection.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                Log.d("Coach", "MediaProjection stopped")
+            }
+        }, Handler(Looper.getMainLooper()))
 
         reader = ImageReader.newInstance(dm.widthPixels, dm.heightPixels,
             PixelFormat.RGBA_8888, 2)
@@ -95,6 +112,7 @@ class CoachService : Service() {
                 } else {
                     OverlayService.showWarning(null)
                 }
+
                 try {
                     val grid = boardReader!!.readBoard(bmp)
                     state!!.syncFromGrid(grid)
