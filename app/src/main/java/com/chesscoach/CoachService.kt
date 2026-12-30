@@ -95,25 +95,24 @@ class CoachService : Service() {
                 } else {
                     OverlayService.showWarning(null)
                 }
-
                 try {
                     val grid = boardReader!!.readBoard(bmp)
-                    val changed = state!!.syncFromGrid(grid)
+                    state!!.syncFromGrid(grid)
 
                     val isWhiteTurn = state!!.board.sideToMove == Side.WHITE
                     val isUserTurn = (userSide == "white" && isWhiteTurn) ||
                                      (userSide == "black" && !isWhiteTurn)
 
                     if (isUserTurn) {
-                        // 1) Prioritas Gambit Book
                         val history = state!!.moveHistoryUci
                         var recommended = GambitBook.recommend(history, activeGambitId)
                         if (recommended == null && history.isEmpty()) {
                             recommended = GambitBook.initialMove(isWhiteTurn, activeGambitId)
                         }
-                        // Pastikan langkah book legal di posisi sekarang
-                        if (recommended != null && state!!.board.legalMoves().none {
-                                it.toString().lowercase() == recommended.lowercase()
+
+                        val recCandidate = recommended
+                        if (recCandidate != null && state!!.board.legalMoves().none {
+                                it.toString().lowercase() == recCandidate.lowercase()
                             }) {
                             recommended = null
                         }
@@ -124,7 +123,6 @@ class CoachService : Service() {
                                 drawArrow(recommended, rect!!)
                             }
                         } else {
-                            // 2) Fallback Stockfish
                             val fen = state!!.fen()
                             if (fen != lastFen || lastBest == null) {
                                 val best = engine!!.bestMove(fen, movetime)
