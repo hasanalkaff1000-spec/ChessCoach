@@ -14,8 +14,12 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-      - name: Install SDK
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+        with:
+          packages: 'platform-tools'
+      - name: Install SDK & Accept Licenses
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
       - name: Build Stockfish ARM64
         run: |
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
