@@ -77,7 +77,7 @@ class CalibrationActivity : AppCompatActivity() {
             b.tvInfo.text = if (saved > 0) {
                 "✅ Kalibrasi + $saved template bidak tersimpan"
             } else {
-                "✅ Kalibrasi tersimpan (template belum terbaca, cek screenshot posisi awal)"
+                "✅ Kalibrasi tersimpan (template belum terbaca)"
             }
             setResult(RESULT_OK)
         }
@@ -95,27 +95,27 @@ class CalibrationActivity : AppCompatActivity() {
 
         val flipped = ConfigManager.loadSide(this) == "black"
 
-        val layoutWhiteBottom = arrayOf(
-            arrayOf("bR","bN","bB","bQ","bK","bB","bN","bR"),
-            arrayOf("bP","bP","bP","bP","bP","bP","bP","bP"),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf("wP","wP","wP","wP","wP","wP","wP","wP"),
-            arrayOf("wR","wN","wB","wQ","wK","wB","wN","wR")
+        val layoutWhiteBottom: Array<Array<String?>> = arrayOf(
+            arrayOf<String?>("bR","bN","bB","bQ","bK","bB","bN","bR"),
+            arrayOf<String?>("bP","bP","bP","bP","bP","bP","bP","bP"),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOf<String?>("wP","wP","wP","wP","wP","wP","wP","wP"),
+            arrayOf<String?>("wR","wN","wB","wQ","wK","wB","wN","wR")
         )
-        val layoutBlackBottom = arrayOf(
-            arrayOf("wR","wN","wB","wQ","wK","wB","wN","wR"),
-            arrayOf("wP","wP","wP","wP","wP","wP","wP","wP"),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf(null,null,null,null,null,null,null,null),
-            arrayOf("bP","bP","bP","bP","bP","bP","bP","bP"),
-            arrayOf("bR","bN","bB","bQ","bK","bB","bN","bR")
+        val layoutBlackBottom: Array<Array<String?>> = arrayOf(
+            arrayOf<String?>("wR","wN","wB","wQ","wK","wB","wN","wR"),
+            arrayOf<String?>("wP","wP","wP","wP","wP","wP","wP","wP"),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOfNulls<String>(8),
+            arrayOf<String?>("bP","bP","bP","bP","bP","bP","bP","bP"),
+            arrayOf<String?>("bR","bN","bB","bQ","bK","bB","bN","bR")
         )
-        val layout = if (flipped) layoutBlackBottom else layoutWhiteBottom
+        val layout: Array<Array<String?>> = if (flipped) layoutBlackBottom else layoutWhiteBottom
 
         val marginX = (sqW * 0.15f).toInt()
         val marginY = (sqH * 0.15f).toInt()
