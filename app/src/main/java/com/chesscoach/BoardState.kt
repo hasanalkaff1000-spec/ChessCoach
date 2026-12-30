@@ -3,7 +3,6 @@ package com.chesscoach
 import com.github.bhlangonijr.chesslib.Board
 import com.github.bhlangonijr.chesslib.Piece
 import com.github.bhlangonijr.chesslib.Square
-import com.github.bhlangonijr.chesslib.move.Move
 
 class BoardState(private val flipped: Boolean = false) {
     val board = Board()
@@ -12,14 +11,15 @@ class BoardState(private val flipped: Boolean = false) {
 
     private fun pieceCode(p: Piece): String? {
         if (p == Piece.NONE) return null
-        val isWhite = p.value.startsWith("WHITE_")
+        val n = p.name
+        val isWhite = n.startsWith("WHITE_")
         val t = when {
-            p.value.endsWith("PAWN") -> "P"
-            p.value.endsWith("KNIGHT") -> "N"
-            p.value.endsWith("BISHOP") -> "B"
-            p.value.endsWith("ROOK") -> "R"
-            p.value.endsWith("QUEEN") -> "Q"
-            p.value.endsWith("KING") -> "K"
+            n.endsWith("PAWN") -> "P"
+            n.endsWith("KNIGHT") -> "N"
+            n.endsWith("BISHOP") -> "B"
+            n.endsWith("ROOK") -> "R"
+            n.endsWith("QUEEN") -> "Q"
+            n.endsWith("KING") -> "K"
             else -> return null
         }
         return (if (isWhite) "w" else "b") + t

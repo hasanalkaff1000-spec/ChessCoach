@@ -18,7 +18,7 @@ class BoardReader(
     private val templates = mutableMapOf<String, Mat>()
 
     init {
-        if (!OpenCVLoader.initLocal()) {
+        if (!OpenCVLoader.initDebug()) {
             Log.e("Coach", "OpenCV init gagal")
         }
         val names = listOf("wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP")

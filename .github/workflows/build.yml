@@ -30,16 +30,12 @@ jobs:
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
           cd /tmp/sf/src
           NDK_BIN=$(ls -d /usr/local/lib/android/sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin | tail -1)
-          
-          # Flag linker & compiler khusus untuk Android
           export LDFLAGS="-static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
-          
           make -j4 build ARCH=armv8 COMP=clang \
             CXX="$NDK_BIN/aarch64-linux-android24-clang++" \
             STRIP="$NDK_BIN/llvm-strip" \
             CXXFLAGS="-DUSE_PTHREADS -DNNUE_EMBEDDING_OFF -O3 -DIS_64BIT -DUSE_POPCNT -DUSE_NEON=8" \
             LDFLAGS="$LDFLAGS"
-          
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
           cp stockfish "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
           chmod +x "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
@@ -50,7 +46,15 @@ jobs:
           gradle-version: '8.2'
 
       - name: Build APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ $STATUS -ne 0 ]; then
+            echo "================= RINGKASAN ERROR ================="
+            grep -n -E "e: |error:|FAILURE:|What went wrong|Could not|Unresolved|Caused by" build.log | tail -n 60
+            exit $STATUS
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
