@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.chesscoach.databinding.ActivityGambitTrainerBinding
 
@@ -46,6 +47,25 @@ class GambitTrainerActivity : AppCompatActivity() {
             startActivity(Intent(this, CoachModeActivity::class.java).apply {
                 putExtra("moves", g.movesUci.joinToString(" "))
             })
+        }
+        b.btnUseOverlay.setOnClickListener {
+            val g = current ?: return@setOnClickListener
+            ConfigManager.saveActiveGambit(this, g.id)
+            ConfigManager.saveSide(this, g.side)
+            Toast.makeText(this, "Gambit ${g.name} aktif di Overlay (${g.side})", Toast.LENGTH_LONG).show()
+            b.tvActiveStatus.text = "Overlay memakai: ${g.name}"
+        }
+        b.btnAutoOverlay.setOnClickListener {
+            ConfigManager.saveActiveGambit(this, 0)
+            Toast.makeText(this, "Overlay kembali ke mode Auto Gambit Book", Toast.LENGTH_SHORT).show()
+            b.tvActiveStatus.text = "Overlay memakai: Auto (semua gambit book)"
+        }
+        val curId = ConfigManager.loadActiveGambit(this)
+        b.tvActiveStatus.text = if (curId == 0) {
+            "Overlay memakai: Auto (semua gambit book)"
+        } else {
+            val g = list.firstOrNull { it.id == curId }
+            "Overlay memakai: ${g?.name ?: "Gambit #$curId"}"
         }
     }
 

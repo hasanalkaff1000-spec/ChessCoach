@@ -10,6 +10,7 @@ object ConfigManager {
     private const val K_BRY = "bry"
     private const val K_SIDE = "side"
     private const val K_MT = "movetime"
+    private const val K_GAMBIT = "active_gambit"
 
     data class BoardRect(val tlX: Int, val tlY: Int, val brX: Int, val brY: Int) {
         override fun toString() = "($tlX,$tlY)→($brX,$brY)"
@@ -35,4 +36,10 @@ object ConfigManager {
 
     fun loadMovetime(ctx: Context): Int =
         ctx.getSharedPreferences(PREFS, 0).getInt(K_MT, 350)
+
+    fun saveActiveGambit(ctx: Context, id: Int) =
+        ctx.getSharedPreferences(PREFS, 0).edit().putInt(K_GAMBIT, id).apply()
+
+    fun loadActiveGambit(ctx: Context): Int =
+        ctx.getSharedPreferences(PREFS, 0).getInt(K_GAMBIT, 0)
 }

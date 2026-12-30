@@ -6,8 +6,14 @@ import com.github.bhlangonijr.chesslib.Square
 
 class BoardState(private val flipped: Boolean = false) {
     val board = Board()
+    val moveHistoryUci = mutableListOf<String>()
 
     fun fen() = board.fen
+
+    fun reset() {
+        board.loadFromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+        moveHistoryUci.clear()
+    }
 
     private fun pieceCode(p: Piece): String? {
         if (p == Piece.NONE) return null
@@ -42,7 +48,9 @@ class BoardState(private val flipped: Boolean = false) {
             val tg = BoardState(flipped).apply { board.loadFromFen(test.fen) }.grid()
             if (gridEquals(tg, g)) {
                 board.doMove(m)
-                return m.toString()
+                val uci = m.toString().lowercase()
+                moveHistoryUci.add(uci)
+                return uci
             }
         }
         return null

@@ -69,5 +69,9 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         b.tvCalib.text = ConfigManager.loadRect(this)?.toString() ?: "Belum dikalibrasi"
+        val gid = ConfigManager.loadActiveGambit(this)
+        val gname = GambitDatabase.all.firstOrNull { it.id == gid }?.name
+        b.tvActiveGambit.text = if (gid == 0) "Gambit Overlay: Auto"
+        else "Gambit Overlay: ${gname ?: "#$gid"}"
     }
 }

@@ -15,6 +15,9 @@ class OverlayService : Service() {
         fun clear() {
             instance?.arrow?.setArrow(0, 0, 0, 0)
         }
+        fun showWarning(msg: String?) {
+            instance?.arrow?.setWarning(msg)
+        }
     }
 
     private lateinit var wm: WindowManager

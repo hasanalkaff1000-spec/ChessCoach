@@ -28,6 +28,7 @@ class CoachService : Service() {
     private var userSide: String = "white"
     private var flipped: Boolean = false
     private var movetime: Int = 350
+    private var activeGambitId: Int = 0
 
     private var lastFen: String? = null
     private var lastBest: String? = null
@@ -53,6 +54,7 @@ class CoachService : Service() {
         userSide = ConfigManager.loadSide(this)
         flipped = userSide == "black"
         movetime = ConfigManager.loadMovetime(this)
+        activeGambitId = ConfigManager.loadActiveGambit(this)
 
         if (OverlayService.instance == null) {
             startService(Intent(this, OverlayService::class.java))
@@ -84,21 +86,52 @@ class CoachService : Service() {
             while (isActive) {
                 val bmp = lastFrame
                 if (bmp == null) { delay(100); continue }
+
+                if (isMostlyBlack(bmp)) {
+                    OverlayService.clear()
+                    OverlayService.showWarning("Layar hitam terdeteksi (FLAG_SECURE). Pakai Chess.com Web / Mirror.")
+                    delay(500)
+                    continue
+                } else {
+                    OverlayService.showWarning(null)
+                }
+
                 try {
                     val grid = boardReader!!.readBoard(bmp)
-                    state!!.syncFromGrid(grid)
+                    val changed = state!!.syncFromGrid(grid)
 
                     val isWhiteTurn = state!!.board.sideToMove == Side.WHITE
                     val isUserTurn = (userSide == "white" && isWhiteTurn) ||
                                      (userSide == "black" && !isWhiteTurn)
 
                     if (isUserTurn) {
-                        val fen = state!!.fen()
-                        if (fen != lastFen || lastBest == null) {
-                            val best = engine!!.bestMove(fen, movetime)
-                            lastFen = fen
-                            lastBest = best
-                            if (best != null) drawArrow(best, rect!!)
+                        // 1) Prioritas Gambit Book
+                        val history = state!!.moveHistoryUci
+                        var recommended = GambitBook.recommend(history, activeGambitId)
+                        if (recommended == null && history.isEmpty()) {
+                            recommended = GambitBook.initialMove(isWhiteTurn, activeGambitId)
+                        }
+                        // Pastikan langkah book legal di posisi sekarang
+                        if (recommended != null && state!!.board.legalMoves().none {
+                                it.toString().lowercase() == recommended.lowercase()
+                            }) {
+                            recommended = null
+                        }
+
+                        if (recommended != null) {
+                            if (lastBest != recommended) {
+                                lastBest = recommended
+                                drawArrow(recommended, rect!!)
+                            }
+                        } else {
+                            // 2) Fallback Stockfish
+                            val fen = state!!.fen()
+                            if (fen != lastFen || lastBest == null) {
+                                val best = engine!!.bestMove(fen, movetime)
+                                lastFen = fen
+                                lastBest = best
+                                if (best != null) drawArrow(best, rect!!)
+                            }
                         }
                     } else {
                         OverlayService.clear()
@@ -112,6 +145,28 @@ class CoachService : Service() {
             }
         }
         return START_STICKY
+    }
+
+    private fun isMostlyBlack(bmp: Bitmap): Boolean {
+        val w = bmp.width; val h = bmp.height
+        var dark = 0; var total = 0
+        val stepX = (w / 40).coerceAtLeast(1)
+        val stepY = (h / 40).coerceAtLeast(1)
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val c = bmp.getPixel(x, y)
+                val r = (c shr 16) and 0xFF
+                val g = (c shr 8) and 0xFF
+                val b = c and 0xFF
+                if (r < 12 && g < 12 && b < 12) dark++
+                total++
+                x += stepX
+            }
+            y += stepY
+        }
+        return total > 0 && dark * 100 / total > 92
     }
 
     private fun drawArrow(move: String, r: ConfigManager.BoardRect) {

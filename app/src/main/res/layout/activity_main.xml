@@ -13,7 +13,11 @@
             android:layout_height="wrap_content"/>
 
         <TextView android:id="@+id/tvCalib" android:text="Belum dikalibrasi"
-            android:textSize="12sp" android:paddingBottom="12dp"
+            android:textSize="12sp" android:paddingBottom="4dp"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+        <TextView android:id="@+id/tvActiveGambit" android:text="Gambit Overlay: Auto"
+            android:textSize="12sp" android:textStyle="bold" android:paddingBottom="12dp"
             android:layout_width="wrap_content" android:layout_height="wrap_content"/>
 
         <TextView android:text="Sisi kamu:" android:layout_width="wrap_content"
@@ -30,7 +34,7 @@
         <Button android:id="@+id/btnOverlay" android:text="1. Izinkan Overlay"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp"/>
-        <Button android:id="@+id/btnCalibrate" android:text="2. Kalibrasi Papan"
+        <Button android:id="@+id/btnCalibrate" android:text="2. Kalibrasi Papan + Auto Template"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="6dp"/>
         <Button android:id="@+id/btnStart" android:text="3. Mulai Capture"
