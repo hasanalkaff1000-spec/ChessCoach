@@ -13,30 +13,45 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
-      - name: Install SDK & Accept Licenses
+
+      - name: Set up Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+          echo "ANDROID_SDK_ROOT=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
+
+      - name: Accept licenses & install SDK components
+        run: |
+          SDKMANAGER=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKMANAGER --licenses > /dev/null || true
+          $SDKMANAGER "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+
       - name: Build Stockfish ARM64
         run: |
           git clone --depth 1 https://github.com/official-stockfish/Stockfish.git /tmp/sf
           cd /tmp/sf/src
-          NDK_BIN=$(ls -d $ANDROID_SDK_ROOT/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin | tail -1)
+          NDK_BIN=$(ls -d /usr/local/lib/android/sdk/ndk/*/toolchains/llvm/prebuilt/linux-x86_64/bin | tail -1)
+          
+          # Flag linker & compiler khusus untuk Android
+          export LDFLAGS="-static-libstdc++ -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+          
           make -j4 build ARCH=armv8 COMP=clang \
             CXX="$NDK_BIN/aarch64-linux-android24-clang++" \
-            STRIP="$NDK_BIN/llvm-strip"
+            STRIP="$NDK_BIN/llvm-strip" \
+            CXXFLAGS="-DUSE_PTHREADS -DNNUE_EMBEDDING_OFF -O3 -DIS_64BIT -DUSE_POPCNT -DUSE_NEON=8" \
+            LDFLAGS="$LDFLAGS"
+          
           mkdir -p "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a"
           cp stockfish "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
           chmod +x "$GITHUB_WORKSPACE/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2'
+
       - name: Build APK
         run: gradle assembleDebug --no-daemon --stacktrace
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
