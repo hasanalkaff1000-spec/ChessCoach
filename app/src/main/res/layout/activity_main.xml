@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout android:orientation="vertical" android:padding="20dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+
+        <TextView android:text="Chess Coach" android:textSize="24sp"
+            android:textStyle="bold" android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <TextView android:id="@+id/tvStatus" android:text="Belum berjalan"
+            android:paddingVertical="8dp" android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <TextView android:id="@+id/tvCalib" android:text="Belum dikalibrasi"
+            android:textSize="12sp" android:paddingBottom="12dp"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+        <TextView android:text="Sisi kamu:" android:layout_width="wrap_content"
+            android:layout_height="wrap_content"/>
+
+        <RadioGroup android:id="@+id/rgSide" android:orientation="horizontal"
+            android:layout_width="wrap_content" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/rbWhite" android:text="Putih"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+            <RadioButton android:id="@+id/rbBlack" android:text="Hitam"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+        </RadioGroup>
+
+        <Button android:id="@+id/btnOverlay" android:text="1. Izinkan Overlay"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"/>
+        <Button android:id="@+id/btnCalibrate" android:text="2. Kalibrasi Papan"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"/>
+        <Button android:id="@+id/btnStart" android:text="3. Mulai Capture"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"/>
+        <Button android:id="@+id/btnStop" android:text="Stop"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"/>
+        <Button android:id="@+id/btnCoachMode" android:text="📊 Coach Mode (post-game)"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"/>
+    </LinearLayout>
+</ScrollView>
