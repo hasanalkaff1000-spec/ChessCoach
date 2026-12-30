@@ -52,7 +52,7 @@ jobs:
           STATUS=${PIPESTATUS[0]}
           if [ $STATUS -ne 0 ]; then
             echo "================= RINGKASAN ERROR ================="
-            grep -n -E "e: |error:|FAILURE:|What went wrong|Could not|Unresolved|Caused by" build.log | tail -n 60
+            grep -n -E "e: |error:|FAILURE:|What went wrong|Could not|Unresolved|Caused by" build.log | tail -n 80
             exit $STATUS
           fi
 
