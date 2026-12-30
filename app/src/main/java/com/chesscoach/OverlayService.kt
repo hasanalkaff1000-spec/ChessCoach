@@ -4,6 +4,8 @@ import android.app.Service
 import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.IBinder
+import android.provider.Settings
+import android.util.Log
 import android.view.WindowManager
 
 class OverlayService : Service() {
@@ -22,9 +24,15 @@ class OverlayService : Service() {
 
     private lateinit var wm: WindowManager
     lateinit var arrow: ArrowView
+    private var added = false
 
     override fun onCreate() {
         super.onCreate()
+        if (!Settings.canDrawOverlays(this)) {
+            Log.e("Coach", "Izin overlay belum ada")
+            stopSelf()
+            return
+        }
         instance = this
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         arrow = ArrowView(this)
@@ -37,12 +45,21 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         )
-        wm.addView(arrow, params)
+        try {
+            wm.addView(arrow, params)
+            added = true
+        } catch (e: Exception) {
+            Log.e("Coach", "Gagal tambah overlay", e)
+            instance = null
+            stopSelf()
+        }
     }
 
     override fun onDestroy() {
         instance = null
-        try { wm.removeView(arrow) } catch (_: Exception) {}
+        if (added) {
+            try { wm.removeView(arrow) } catch (_: Exception) {}
+        }
         super.onDestroy()
     }
 
