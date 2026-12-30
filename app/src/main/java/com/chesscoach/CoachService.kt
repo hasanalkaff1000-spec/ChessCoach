@@ -29,6 +29,9 @@ class CoachService : Service() {
     private var flipped: Boolean = false
     private var movetime: Int = 350
 
+    private var lastFen: String? = null
+    private var lastBest: String? = null
+
     private val frameListener = ImageReader.OnImageAvailableListener { ir ->
         val img = ir.acquireLatestImage() ?: return@OnImageAvailableListener
         try {
@@ -90,10 +93,17 @@ class CoachService : Service() {
                                      (userSide == "black" && !isWhiteTurn)
 
                     if (isUserTurn) {
-                        val best = engine!!.bestMove(state!!.fen(), movetime)
-                        if (best != null) drawArrow(best, rect!!)
+                        val fen = state!!.fen()
+                        if (fen != lastFen || lastBest == null) {
+                            val best = engine!!.bestMove(fen, movetime)
+                            lastFen = fen
+                            lastBest = best
+                            if (best != null) drawArrow(best, rect!!)
+                        }
                     } else {
                         OverlayService.clear()
+                        lastFen = null
+                        lastBest = null
                     }
                 } catch (e: Exception) {
                     Log.e("Coach", "loop err", e)

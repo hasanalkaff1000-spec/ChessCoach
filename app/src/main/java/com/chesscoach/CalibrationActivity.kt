@@ -8,6 +8,8 @@ import android.view.MotionEvent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.chesscoach.databinding.ActivityCalibrationBinding
+import java.io.File
+import java.io.FileOutputStream
 
 class CalibrationActivity : AppCompatActivity() {
     private lateinit var b: ActivityCalibrationBinding
@@ -21,7 +23,7 @@ class CalibrationActivity : AppCompatActivity() {
             contentResolver.openInputStream(uri)?.use { image = BitmapFactory.decodeStream(it) }
             image?.let {
                 b.ivCal.setImageBitmap(it)
-                b.tvInfo.text = "Tap sudut kiri-atas papan, lalu kanan-bawah"
+                b.tvInfo.text = "Tap sudut kiri-atas papan, lalu kanan-bawah (pakai screenshot posisi awal)"
                 taps.clear()
             }
         }
@@ -63,14 +65,83 @@ class CalibrationActivity : AppCompatActivity() {
         if (taps.size == 2) {
             val (x1, y1) = taps[0]
             val (x2, y2) = taps[1]
-            val r = ConfigManager.BoardRect(
-                minOf(x1, x2).toInt(), minOf(y1, y2).toInt(),
-                maxOf(x1, x2).toInt(), maxOf(y1, y2).toInt()
-            )
-            ConfigManager.saveRect(this, r)
-            b.tvInfo.text = "✅ Tersimpan: $r"
+            val left = minOf(x1, x2).toInt()
+            val top = minOf(y1, y2).toInt()
+            val right = maxOf(x1, x2).toInt()
+            val bottom = maxOf(y1, y2).toInt()
+
+            val rect = ConfigManager.BoardRect(left, top, right, bottom)
+            ConfigManager.saveRect(this, rect)
+
+            val saved = saveTemplates(bmp, rect)
+            b.tvInfo.text = if (saved > 0) {
+                "✅ Kalibrasi + $saved template bidak tersimpan"
+            } else {
+                "✅ Kalibrasi tersimpan (template belum terbaca, cek screenshot posisi awal)"
+            }
             setResult(RESULT_OK)
-            finish()
         }
+    }
+
+    private fun saveTemplates(bmp: Bitmap, r: ConfigManager.BoardRect): Int {
+        val dir = File(filesDir, "templates")
+        dir.mkdirs()
+
+        val bw = (r.brX - r.tlX).toFloat()
+        val bh = (r.brY - r.tlY).toFloat()
+        val sqW = bw / 8f
+        val sqH = bh / 8f
+        if (sqW < 8 || sqH < 8) return 0
+
+        val flipped = ConfigManager.loadSide(this) == "black"
+
+        val layoutWhiteBottom = arrayOf(
+            arrayOf("bR","bN","bB","bQ","bK","bB","bN","bR"),
+            arrayOf("bP","bP","bP","bP","bP","bP","bP","bP"),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf("wP","wP","wP","wP","wP","wP","wP","wP"),
+            arrayOf("wR","wN","wB","wQ","wK","wB","wN","wR")
+        )
+        val layoutBlackBottom = arrayOf(
+            arrayOf("wR","wN","wB","wQ","wK","wB","wN","wR"),
+            arrayOf("wP","wP","wP","wP","wP","wP","wP","wP"),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf(null,null,null,null,null,null,null,null),
+            arrayOf("bP","bP","bP","bP","bP","bP","bP","bP"),
+            arrayOf("bR","bN","bB","bQ","bK","bB","bN","bR")
+        )
+        val layout = if (flipped) layoutBlackBottom else layoutWhiteBottom
+
+        val marginX = (sqW * 0.15f).toInt()
+        val marginY = (sqH * 0.15f).toInt()
+        val cropW = (sqW - 2 * marginX).toInt().coerceAtLeast(16)
+        val cropH = (sqH - 2 * marginY).toInt().coerceAtLeast(16)
+
+        val savedNames = mutableSetOf<String>()
+
+        for (row in 0..7) {
+            for (col in 0..7) {
+                val name = layout[row][col] ?: continue
+                if (name in savedNames) continue
+
+                val sx = (r.tlX + col * sqW + marginX).toInt()
+                val sy = (r.tlY + row * sqH + marginY).toInt()
+                if (sx < 0 || sy < 0 || sx + cropW > bmp.width || sy + cropH > bmp.height) continue
+
+                val crop = Bitmap.createBitmap(bmp, sx, sy, cropW, cropH)
+                val resized = Bitmap.createScaledBitmap(crop, 64, 64, true)
+                val out = File(dir, "$name.png")
+                FileOutputStream(out).use { fos ->
+                    resized.compress(Bitmap.CompressFormat.PNG, 100, fos)
+                }
+                savedNames.add(name)
+            }
+        }
+        return savedNames.size
     }
 }

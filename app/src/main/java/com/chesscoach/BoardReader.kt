@@ -8,6 +8,7 @@ import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
 import org.opencv.core.*
 import org.opencv.imgproc.Imgproc
+import java.io.File
 
 class BoardReader(
     private val ctx: Context,
@@ -15,27 +16,40 @@ class BoardReader(
     private val brX: Int, private val brY: Int,
     private val flipped: Boolean = false
 ) {
-    private val templates = mutableMapOf<String, Mat>()
+    private val edgeTemplates = mutableMapOf<String, Mat>()
 
     init {
         if (!OpenCVLoader.initDebug()) {
             Log.e("Coach", "OpenCV init gagal")
         }
         val names = listOf("wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP")
+        val dir = File(ctx.filesDir, "templates")
+
         for (name in names) {
             try {
-                ctx.assets.open("templates/$name.png").use { ins ->
-                    val bmp = BitmapFactory.decodeStream(ins)
+                val bmp: Bitmap? = when {
+                    File(dir, "$name.png").exists() ->
+                        BitmapFactory.decodeFile(File(dir, "$name.png").absolutePath)
+                    else -> ctx.assets.open("templates/$name.png").use {
+                        BitmapFactory.decodeStream(it)
+                    }
+                }
+                if (bmp != null) {
                     val m = Mat()
                     Utils.bitmapToMat(bmp, m)
+                    val gray = Mat()
+                    Imgproc.cvtColor(m, gray, Imgproc.COLOR_RGBA2GRAY)
                     val resized = Mat()
-                    Imgproc.resize(m, resized, Size(64.0, 64.0))
-                    templates[name] = resized
+                    Imgproc.resize(gray, resized, Size(64.0, 64.0))
+                    val edge = Mat()
+                    Imgproc.Canny(resized, edge, 50.0, 150.0)
+                    edgeTemplates[name] = edge
                 }
             } catch (e: Exception) {
                 Log.w("Coach", "Template $name tidak ada: ${e.message}")
             }
         }
+        Log.d("Coach", "Template loaded: ${edgeTemplates.size}/12")
     }
 
     fun readBoard(screen: Bitmap): Array<Array<String?>> {
@@ -49,9 +63,9 @@ class BoardReader(
         for (r in 0..7) {
             for (c in 0..7) {
                 val sq = board.submat(Rect(c * sw, r * sh, sw, sh))
-                val marginX = (sw * 0.15).toInt()
-                val marginY = (sh * 0.15).toInt()
-                val crop = sq.submat(Rect(marginX, marginY, sw - 2 * marginX, sh - 2 * marginY))
+                val mx = (sw * 0.15).toInt()
+                val my = (sh * 0.15).toInt()
+                val crop = sq.submat(Rect(mx, my, sw - 2 * mx, sh - 2 * my))
                 grid[r][c] = classify(crop)
             }
         }
@@ -59,26 +73,25 @@ class BoardReader(
     }
 
     private fun classify(sq: Mat): String? {
-        if (templates.isEmpty()) return null
-        val resized = Mat()
-        Imgproc.resize(sq, resized, Size(64.0, 64.0))
+        if (edgeTemplates.isEmpty()) return null
+
         val gray = Mat()
-        Imgproc.cvtColor(resized, gray, Imgproc.COLOR_RGBA2GRAY)
+        Imgproc.cvtColor(sq, gray, Imgproc.COLOR_RGBA2GRAY)
+        val resized = Mat()
+        Imgproc.resize(gray, resized, Size(64.0, 64.0))
         val eSq = Mat()
-        Imgproc.Canny(gray, eSq, 50.0, 150.0)
+        Imgproc.Canny(resized, eSq, 50.0, 150.0)
+
+        if (Core.countNonZero(eSq) < 100) return null
 
         var best: String? = null
         var bestScore = -1.0
-        for ((name, tpl) in templates) {
-            val tplGray = Mat()
-            Imgproc.cvtColor(tpl, tplGray, Imgproc.COLOR_RGBA2GRAY)
-            val eTpl = Mat()
-            Imgproc.Canny(tplGray, eTpl, 50.0, 150.0)
-            val res = Mat()
+        val res = Mat()
+        for ((name, eTpl) in edgeTemplates) {
             Imgproc.matchTemplate(eSq, eTpl, res, Imgproc.TM_CCOEFF_NORMED)
             val s = Core.minMaxLoc(res).maxVal
             if (s > bestScore) { bestScore = s; best = name }
         }
-        return if (bestScore > 0.52) best else null
+        return if (bestScore > 0.50) best else null
     }
 }
