@@ -39,8 +39,13 @@
         <Button android:id="@+id/btnStop" android:text="Stop"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="6dp"/>
-        <Button android:id="@+id/btnCoachMode" android:text="📊 Coach Mode (post-game)"
+
+        <Button android:id="@+id/btnCoachMode" android:text="📊 Coach Mode (analisis PGN)"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="18dp"/>
+
+        <Button android:id="@+id/btnGambitTrainer" android:text="♟️ Gambit Trainer (50 Gambit)"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"/>
     </LinearLayout>
 </ScrollView>

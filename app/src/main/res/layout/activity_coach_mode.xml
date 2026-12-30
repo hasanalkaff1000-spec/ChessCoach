@@ -2,21 +2,41 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical" android:padding="12dp"
     android:layout_width="match_parent" android:layout_height="match_parent">
+
     <TextView android:text="FEN (kosongkan = starting position)"
         android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
     <EditText android:id="@+id/etFen"
         android:hint="rnbqkbnr/pppppppp/..."
         android:inputType="text"
         android:layout_width="match_parent" android:layout_height="wrap_content"/>
-    <TextView android:text="Moves (UCI, pisah spasi)"
+
+    <TextView android:text="PGN / UCI / SAN (pisah spasi)"
         android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
     <EditText android:id="@+id/etMoves"
-        android:hint="e2e4 e7e5 g1f3 b8c6"
-        android:inputType="text" android:minLines="2"
+        android:hint="e2e4 e7e5 g1f3 b8c6   atau   1. e4 e5 2. Nf3 Nc6"
+        android:inputType="textMultiLine"
+        android:minLines="3"
         android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+    <TextView android:id="@+id/tvSkill"
+        android:text="Kekuatan Stockfish: 12/20"
+        android:paddingTop="6dp"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+
+    <SeekBar android:id="@+id/sbSkill"
+        android:max="20" android:progress="12"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
     <Button android:id="@+id/btnAnalyze"
         android:text="Analisis"
         android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
+    <Button android:id="@+id/btnShare"
+        android:text="Bagikan Laporan"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:paddingTop="8dp">
         <TextView android:id="@+id/tvResult"

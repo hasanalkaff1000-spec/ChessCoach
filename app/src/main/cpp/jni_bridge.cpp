@@ -3,6 +3,7 @@
 #include <sstream>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <signal.h>
@@ -22,8 +23,9 @@ static SF* start_sf(const char* path) {
     }
     close(pin[0]); close(pout[1]);
     SF* s = new SF{ fdopen(pin[1], "w"), fdopen(pout[0], "r"), pid };
+    if (!s->in || !s->out) return nullptr;
     fprintf(s->in, "uci\nisready\n"); fflush(s->in);
-    char buf[256];
+    char buf[512];
     while (fgets(buf, sizeof(buf), s->out)) if (strstr(buf, "readyok")) break;
     return s;
 }
@@ -36,24 +38,47 @@ Java_com_chesscoach_StockfishEngine_nativeInit(JNIEnv* env, jobject, jstring pat
     return (jlong)s;
 }
 
+extern "C" JNIEXPORT void JNICALL
+Java_com_chesscoach_StockfishEngine_nativeSetSkill(JNIEnv*, jobject, jlong h, jint level) {
+    SF* s = (SF*)h;
+    if (!s) return;
+    fprintf(s->in, "setoption name Skill Level value %d\nisready\n", (int)level);
+    fflush(s->in);
+    char buf[256];
+    while (fgets(buf, sizeof(buf), s->out)) if (strstr(buf, "readyok")) break;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_chesscoach_StockfishEngine_nativeAnalyse(JNIEnv* env, jobject, jlong h, jstring fen, jint ms) {
     SF* s = (SF*)h;
     if (!s) return nullptr;
     const char* f = env->GetStringUTFChars(fen, nullptr);
-    fprintf(s->in, "position fen %s\ngo movetime %d\n", f, ms);
+    fprintf(s->in, "position fen %s\ngo movetime %d\n", f, (int)ms);
     fflush(s->in);
     env->ReleaseStringUTFChars(fen, f);
+
     std::string best;
+    int lastCp = 0, mate = 0, depth = 0;
+    bool hasMate = false;
     char buf[512];
     while (fgets(buf, sizeof(buf), s->out)) {
+        if (strstr(buf, "info ")) {
+            char* dp = strstr(buf, "depth ");
+            if (dp) depth = atoi(dp + 6);
+            char* cp = strstr(buf, "score cp ");
+            if (cp) { lastCp = atoi(cp + 9); hasMate = false; }
+            char* mt = strstr(buf, "score mate ");
+            if (mt) { mate = atoi(mt + 11); hasMate = true; }
+        }
         if (strncmp(buf, "bestmove ", 9) == 0) {
             std::istringstream iss(buf + 9);
             iss >> best;
             break;
         }
     }
-    return best.empty() ? nullptr : env->NewStringUTF(best.c_str());
+    std::string score = hasMate ? ("M" + std::to_string(mate)) : std::to_string(lastCp);
+    std::string out = best + "|" + score + "|" + std::to_string(depth);
+    return env->NewStringUTF(out.c_str());
 }
 
 extern "C" JNIEXPORT void JNICALL

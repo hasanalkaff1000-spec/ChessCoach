@@ -39,6 +39,9 @@ class MainActivity : AppCompatActivity() {
         b.btnCoachMode.setOnClickListener {
             startActivity(Intent(this, CoachModeActivity::class.java))
         }
+        b.btnGambitTrainer.setOnClickListener {
+            startActivity(Intent(this, GambitTrainerActivity::class.java))
+        }
         b.btnStart.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 b.tvStatus.text = "⚠️ Aktifkan izin Overlay dulu"
